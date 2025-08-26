@@ -1,0 +1,56 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Meeting {
+  id           String   @id @default(cuid())
+  meetingID    String   @unique
+  name         String
+  moderatorPW  String
+  attendeePW   String
+  isRecording  Boolean  @default(false)
+  botConnected Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  participants   Participant[]
+  transcriptions TranscriptionEntry[]
+
+  @@map("meetings")
+}
+
+model Participant {
+  id       String    @id @default(cuid())
+  userID   String
+  fullName String
+  role     String
+  voiceId  String?
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id])
+
+  @@map("participants")
+}
+
+model TranscriptionEntry {
+  id              String   @id @default(cuid())
+  speakerId       String?
+  speakerName     String
+  text            String
+  confidence      Float
+  timestamp       DateTime @default(now())
+  audioSegmentUrl String?
+
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id])
+
+  @@map("transcriptions")
+}

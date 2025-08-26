@@ -1,0 +1,32 @@
+// src/app/api/meetings/[id]/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/database/prisma";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const meeting = await prisma.meeting.findUnique({
+      where: { id: params.id },
+      include: {
+        participants: true,
+        transcriptions: {
+          orderBy: { timestamp: "asc" },
+        },
+      },
+    });
+
+    if (!meeting) {
+      return NextResponse.json({ error: "Meeting not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ meeting });
+  } catch (error) {
+    console.error("Get meeting error:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch meeting" },
+      { status: 500 }
+    );
+  }
+}
